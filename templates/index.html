@@ -31,10 +31,19 @@
       --text:       #1a1a2e;
       --muted:      #6b7280;
       --panel-bg:   #ffffff;
+      --line:       #edf0f5;
     }
 
+    /* Surfaces navigateur aux couleurs de l'application */
+    ::selection { background: #cfdcf3; color: var(--text); }
+    input { caret-color: var(--blue-mid); }
+    :focus-visible { outline: 2px solid var(--blue-mid); outline-offset: 2px; border-radius: 6px; }
+    input:focus-visible { outline: none; }
+    .results-section, .empty-state, .ac-dropdown { scrollbar-width: thin; scrollbar-color: #c6d0e1 transparent; }
+
     body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
       background: var(--bg);
       color: var(--text);
       height: 100vh;
@@ -97,6 +106,10 @@
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
+    .sidebar.has-results .search-section { padding: .8rem 1.2rem .85rem; }
+    .sidebar.has-results .search-section .panel-title,
+    .sidebar.has-results .search-section .hint { display: none; }
+    .sidebar.has-results .search-section .btn { margin-top: .6rem; }
 
     .results-section {
       flex: 1;
@@ -133,7 +146,7 @@
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
 
-    label { display: block; font-size: .73rem; font-weight: 600; color: var(--muted); margin-bottom: .3rem; }
+    label { display: block; font-size: .76rem; font-weight: 600; color: var(--muted); margin-bottom: .3rem; }
 
     .input-wrap { position: relative; }
     input[type="text"] {
@@ -150,7 +163,7 @@
       border-color: var(--blue);
       box-shadow: 0 0 0 3px rgba(26,58,107,.12);
     }
-    .hint { font-size: .68rem; color: var(--muted); margin-top: .3rem; line-height: 1.4; }
+    .hint { font-size: .76rem; color: var(--muted); margin-top: .35rem; line-height: 1.45; }
 
     /* ── Autocomplete dropdown ── */
     .ac-dropdown {
@@ -223,8 +236,9 @@
 
     /* ── Info card (click hint on map) ── */
     .map-hint {
-      position: absolute; bottom: 12px; left: 50%;
+      position: absolute; top: 12px; left: 50%;
       transform: translateX(-50%);
+      box-shadow: 0 2px 8px rgba(15,37,72,.25); white-space: nowrap;
       background: rgba(26,58,107,.9);
       color: #fff; padding: .4rem 1rem;
       border-radius: 20px; font-size: .75rem;
@@ -243,22 +257,24 @@
       cursor: pointer;
       user-select: none;
       transition: background .1s;
-      font-size: .82rem; font-weight: 700;
+      font-size: .86rem; font-weight: 700;
       color: var(--blue);
     }
     .info-header:hover { background: var(--blue-light); }
+    .info-header.open { background: #f6f8fc; }
+    .info-header svg { flex-shrink: 0; }
     .info-header .arrow {
       margin-left: auto;
-      transition: transform .2s;
-      font-size: .7rem;
+      transition: transform .2s cubic-bezier(.2,.7,.3,1);
       color: var(--muted);
+      display: flex;
     }
     .info-header.open .arrow { transform: rotate(90deg); }
     /* Ouverture/fermeture : display + entree en fondu (fiable, jamais rogne) */
     .info-wrap { display: none; }
     .info-wrap.open { display: block; animation: sectionIn .28s ease both; }
     @keyframes sectionIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-    .info-body { padding: .1rem 1.2rem .85rem; }
+    .info-body { padding: .35rem 1.2rem 1rem; }
 
     /* ── Vue d'ensemble (bandeau recap) ── */
     .summary-card {
@@ -276,8 +292,8 @@
     .summary-chips { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
     .summary-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .8rem; }
     .stat { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: .5rem .35rem; text-align: center; }
-    .stat-label { font-size: .6rem; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 700; }
-    .stat-val { font-size: .92rem; font-weight: 800; color: var(--text); margin-top: .22rem; line-height: 1.15; min-height: 1.15rem; }
+    .stat-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 700; }
+    .stat-val { font-size: .95rem; font-weight: 800; color: var(--text); margin-top: .22rem; line-height: 1.15; min-height: 1.15rem; font-variant-numeric: tabular-nums; }
     .stat-val .status-badge { font-size: .82rem; }
     .stat-sub { font-size: .62rem; color: var(--muted); font-weight: 600; }
 
@@ -301,19 +317,25 @@
 
     .info-row {
       display: flex; justify-content: space-between;
-      align-items: baseline; font-size: .78rem;
-      padding: .2rem 0; border-bottom: 1px solid #f0f2f5;
-      gap: .4rem;
+      align-items: baseline; font-size: .84rem;
+      padding: .32rem 0; border-bottom: 1px solid var(--line);
+      gap: .8rem; line-height: 1.35;
     }
     .info-row:last-child { border: none; }
     .info-row .k { color: var(--muted); flex-shrink: 0; }
-    .info-row .v { font-weight: 600; text-align: right; word-break: break-word; }
+    .info-row .v { font-weight: 600; text-align: right; word-break: break-word; font-variant-numeric: tabular-nums; }
+    /* Zonage PLU : code + libelle lisible, aligne a gauche */
+    .zone-block { padding: .35rem 0 .55rem; border-bottom: 1px solid var(--line); }
+    .zone-head { display: flex; align-items: center; gap: .5rem; }
+    .zone-head .status-badge { font-size: .8rem; padding: .18rem .6rem; }
+    .zone-head .zone-kind { font-size: .74rem; color: var(--muted); font-weight: 600; }
+    .zone-desc { font-size: .84rem; line-height: 1.45; color: var(--text); margin-top: .35rem; max-width: 60ch; }
 
     .status-badge {
       display: inline-block;
       padding: .15rem .5rem;
       border-radius: 10px;
-      font-size: .7rem;
+      font-size: .72rem;
       font-weight: 700;
     }
     .badge-green  { background: #dcfce7; color: #166534; }
@@ -323,10 +345,10 @@
 
     .link-btn {
       display: inline-flex; align-items: center; gap: .3rem;
-      padding: .35rem .7rem; margin-top: .4rem;
+      padding: .42rem .8rem; margin-top: .4rem;
       background: var(--blue); color: #fff;
-      border-radius: 6px; text-decoration: none;
-      font-size: .73rem; font-weight: 600;
+      border-radius: 7px; text-decoration: none;
+      font-size: .78rem; font-weight: 600;
       transition: background .15s;
     }
     .link-btn:hover { background: #0f2548; }
@@ -365,12 +387,12 @@
     }
     .download-btn {
       padding: .45rem .8rem;
-      background: var(--green); color: #fff;
+      background: #15803d; color: #fff;
       border: none; border-radius: 7px;
       font-size: .78rem; font-weight: 700;
       cursor: pointer; transition: background .15s;
     }
-    .download-btn:hover { background: #15803d; }
+    .download-btn:hover { background: #166534; }
     .download-btn:disabled { opacity: .5; cursor: not-allowed; }
     .btn-main {
       width: 100%; padding: .65rem .8rem; font-size: .86rem; border-radius: 9px;
@@ -390,16 +412,16 @@
 
     /* Etat vide (avant recherche) */
     .empty-state { flex: 1; padding: 1.1rem 1.2rem; color: var(--muted); overflow-y: auto; }
-    .empty-title { font-size: .8rem; font-weight: 700; color: var(--text); margin-bottom: .7rem; }
+    .empty-title { font-size: .86rem; font-weight: 700; color: var(--text); margin-bottom: .7rem; }
     .tip { display: flex; gap: .65rem; align-items: flex-start; margin-bottom: .75rem; }
     .tip-ico {
       width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
       background: var(--blue-light); color: var(--blue);
       display: flex; align-items: center; justify-content: center;
     }
-    .tip b { display: block; color: var(--text); font-size: .79rem; margin-bottom: .1rem; }
-    .tip span { font-size: .73rem; line-height: 1.4; }
-    .sources { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--border); font-size: .68rem; line-height: 1.5; }
+    .tip b { display: block; color: var(--text); font-size: .84rem; margin-bottom: .1rem; }
+    .tip span { font-size: .78rem; line-height: 1.45; }
+    .sources { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--border); font-size: .76rem; line-height: 1.5; }
     kbd {
       font-family: inherit; font-size: .68rem; font-weight: 700;
       padding: .05rem .35rem; border: 1px solid var(--border); border-bottom-width: 2px;
@@ -407,7 +429,7 @@
     }
 
     .section-loading {
-      font-size: .75rem; color: var(--muted);
+      font-size: .8rem; color: var(--muted);
       display: flex; align-items: center; gap: .4rem;
       padding: .3rem 0;
     }
@@ -421,7 +443,7 @@
     }
 
     .empty-msg {
-      font-size: .75rem; color: var(--muted);
+      font-size: .8rem; color: var(--muted);
       font-style: italic; padding: .3rem 0;
     }
 
@@ -436,7 +458,7 @@
     .map-placeholder {
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      height: 100%; color: #b0b8cc; gap: .8rem;
+      height: 100%; color: #5b6577; gap: .8rem;
     }
     .map-placeholder p { font-size: .85rem; }
 
@@ -454,7 +476,7 @@
     .gps-overlay > div { display: inline-block; margin-right: .7rem; }
     .gps-overlay > div:last-child { margin-right: 0; }
     .gps-overlay .gps-label { color: var(--muted); font-weight: 600; }
-    .gps-overlay .gps-value { color: var(--text); font-weight: 700; font-family: 'SF Mono', 'Consolas', monospace; }
+    .gps-overlay .gps-value { color: var(--text); font-weight: 700; font-family: 'SF Mono', 'Consolas', monospace; font-variant-numeric: tabular-nums; }
 
     /* ── Responsive ── */
     @media (max-width: 800px) {
@@ -462,6 +484,9 @@
       .sidebar { width: 100%; min-width: 0; max-height: 50vh; }
       .map-container { min-height: 300px; }
       .badge { display: none; }
+      .logo-sub { display: none; }
+      .gps-overlay { display: none !important; }
+      .map-hint { top: auto; bottom: 26px; white-space: normal; text-align: center; width: max-content; max-width: 80%; }
     }
   </style>
 </head>
@@ -619,7 +644,7 @@
             <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
           </svg>
           Cadastre
-          <span class="arrow">&#9654;</span>
+          <span class="arrow"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
         </div>
         <div class="info-wrap" id="wrap-cadastre"><div class="info-body" id="body-cadastre"></div></div>
       </div>
@@ -631,7 +656,7 @@
             <path d="M3 21h18M9 8h1M9 12h1M9 16h1M14 8h1M14 12h1M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16"/>
           </svg>
           Urbanisme &amp; PLU
-          <span class="arrow">&#9654;</span>
+          <span class="arrow"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
         </div>
         <div class="info-wrap" id="wrap-urbanisme"><div class="info-body" id="body-urbanisme"></div></div>
       </div>
@@ -643,7 +668,7 @@
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           Patrimoine &amp; ABF
-          <span class="arrow">&#9654;</span>
+          <span class="arrow"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
         </div>
         <div class="info-wrap" id="wrap-patrimoine"><div class="info-body" id="body-patrimoine"></div></div>
       </div>
@@ -655,7 +680,7 @@
             <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/>
           </svg>
           Risques &amp; Géorisques
-          <span class="arrow">&#9654;</span>
+          <span class="arrow"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
         </div>
         <div class="info-wrap" id="wrap-risques"><div class="info-body" id="body-risques"></div></div>
       </div>
@@ -667,7 +692,7 @@
             <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
           </svg>
           Valeurs foncières (DVF)
-          <span class="arrow">&#9654;</span>
+          <span class="arrow"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
         </div>
         <div class="info-wrap" id="wrap-dvf"><div class="info-body" id="body-dvf"></div></div>
       </div>
@@ -679,7 +704,7 @@
             <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>
           </svg>
           Saint-Étienne Métropole
-          <span class="arrow">&#9654;</span>
+          <span class="arrow"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
         </div>
         <div class="info-wrap" id="wrap-sem"><div class="info-body" id="body-sem"></div></div>
       </div>
@@ -1004,6 +1029,7 @@ function clearResults() {
   document.getElementById('error-box').style.display = 'none';
   document.getElementById('results-section').style.display = 'none';
   document.getElementById('empty-state').style.display = '';
+  document.querySelector('.sidebar').classList.remove('has-results');
   currentParcel = null;
   currentAddr = null;
   currentLon = null;
@@ -1026,9 +1052,21 @@ function loadingHTML() {
    SECTION TOGGLE
    ═══════════════════════════════════════════════════════════════════════════ */
 function toggleSection(name) {
-  document.querySelector(`#sec-${name} .info-header`).classList.toggle('open');
-  document.getElementById(`wrap-${name}`).classList.toggle('open');
+  const head = document.querySelector(`#sec-${name} .info-header`);
+  const open = head.classList.toggle('open');
+  head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  document.getElementById(`wrap-${name}`).classList.toggle('open', open);
 }
+
+// En-tetes de rubriques utilisables au clavier (Tab puis Entree / Espace)
+document.querySelectorAll('.info-header').forEach(h => {
+  h.setAttribute('role', 'button');
+  h.setAttribute('tabindex', '0');
+  h.setAttribute('aria-expanded', 'false');
+  h.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.click(); }
+  });
+});
 
 /* Vue d'ensemble (bandeau recap) */
 function setSummary(parcel) {
@@ -1189,6 +1227,7 @@ function onParcelFound(parcel, addr, lon, lat) {
   const resultsEl = document.getElementById('results-section');
   resultsEl.style.display = 'block';
   document.getElementById('empty-state').style.display = 'none';
+  document.querySelector('.sidebar').classList.add('has-results');
   resultsEl.scrollTop = 0;
 
   // 0. Vue d'ensemble (immediate)
@@ -1351,9 +1390,11 @@ async function loadUrbanisme(lon, lat) {
     if (zonageData.zones && zonageData.zones.length > 0) {
       for (const z of zonageData.zones) {
         const typeClass = getZoneClass(z.typezone);
-        html += `<div class="info-row">
-          <span class="k">Zone</span>
-          <span class="v"><span class="status-badge ${typeClass}">${esc(z.libelle || z.typezone)}</span> ${esc(z.libelong || '')}</span>
+        const tz = (z.typezone || '').toUpperCase();
+        const kind = { U: 'Zone urbaine', AU: 'Zone à urbaniser', A: 'Zone agricole', N: 'Zone naturelle' }[tz.startsWith('AU') ? 'AU' : tz.charAt(0)] || 'Zone';
+        html += `<div class="zone-block">
+          <div class="zone-head"><span class="status-badge ${typeClass}">${esc(z.libelle || z.typezone)}</span><span class="zone-kind">${kind}</span></div>
+          ${z.libelong ? `<div class="zone-desc">${esc(z.libelong)}</div>` : ''}
         </div>`;
         if (z.destdomi) {
           html += infoRow('Destination dominante', z.destdomi);
@@ -1500,7 +1541,7 @@ function loadRisques(lon, lat, code_insee) {
   body.innerHTML = `
     <p style="font-size:.78rem; color:var(--muted); line-height:1.45; margin-bottom:.6rem;">
       Risques naturels et technologiques recensés autour de cette parcelle
-      (inondation, seisme, argiles, radon, sites industriels...).
+      (inondation, séisme, argiles, radon, sites industriels...).
     </p>
     <div>
       <div style="font-size:.72rem; color:var(--muted); font-weight:600; margin-bottom:.35rem;">
