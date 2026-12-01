@@ -3,13 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CAdastre — Analyse parcellaire</title>
+  <title>Expert PLU — Analyse parcellaire</title>
+  <meta name="description" content="Zonage PLU, patrimoine, risques et fiche PDF d'une parcelle, à partir de son adresse ou de sa référence cadastrale.">
+
+  <!-- Nom, icones et couleur de la barre du navigateur -->
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1a3a6b" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1a30" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-title" content="Expert PLU">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <link rel="manifest" href="/static/manifest.json">
 
   <!-- DNS prefetch for faster CDN resolution -->
   <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="dns-prefetch" href="https://data.geopf.fr">
   <link rel="preconnect" href="https://data.geopf.fr" crossorigin>
+
+  <!-- Police Inter (repli sur la police du systeme pendant le chargement) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 
   <!-- Leaflet (async loading — non-bloquant) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
@@ -18,43 +34,115 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    /* ── Couleurs (theme clair) ── */
     :root {
-      --blue:       #1a3a6b;
-      --blue-light: #e8edf8;
-      --blue-mid:   #3b6cb7;
-      --red:        #dc2626;
-      --orange:     #ea580c;
-      --green:      #16a34a;
-      --amber:      #d97706;
-      --border:     #d0d7e8;
-      --bg:         #f0f4f8;
-      --text:       #1a1a2e;
-      --muted:      #6b7280;
-      --panel-bg:   #ffffff;
-      --line:       #edf0f5;
+      --brand:        #1a3a6b;   /* fonds des boutons */
+      --brand-hover:  #0f2548;
+      --brand-text:   #1a3a6b;   /* titres et intitules */
+      --brand-soft:   #e8edf8;
+      --accent:       #3b6cb7;
+      --header-bg:    #1a3a6b;
+      --on-brand:     #ffffff;
+      --bg:           #f0f4f8;
+      --surface:      #ffffff;
+      --surface-2:    #f6f8fc;
+      --overlay-bg:   rgba(255,255,255,.94);
+      --text:         #1a1a2e;
+      --muted:        #5f6878;
+      --border:       #d0d7e8;
+      --line:         #edf0f5;
+      --success:      #15803d;
+      --success-hover:#166534;
+      --success-text: #15803d;
+      --sel:          #cfdcf3;
+      --scroll:       #c6d0e1;
+      --skel-a:       #e5ebf5;
+      --skel-b:       #f2f6fc;
+      --sum-a:        #f7f9fe;
+      --sum-b:        #eaf0fb;
+      --ok-bg:   #dcfce7; --ok-fg:   #166534;
+      --bad-bg:  #fee2e2; --bad-fg:  #991b1b;
+      --warn-bg: #fff7ed; --warn-fg: #9a3412; --warn-border: #fed7aa;
+      --err-bg:  #fef2f2; --err-fg:  #b91c1c; --err-border:  #fca5a5;
+      --shadow:  0 1px 4px rgba(26,58,107,.07);
+      --hint-bg: rgba(26,58,107,.92);
+
+      /* Echelle des tailles de texte */
+      --fs-xs:   .75rem;     /* 12 px */
+      --fs-sm:   .8125rem;   /* 13 px */
+      --fs-base: .875rem;    /* 14 px */
+      --fs-md:   1rem;       /* 16 px */
+      --fs-lg:   1.125rem;   /* 18 px */
+      --fs-xl:   1.375rem;   /* 22 px */
+
+      /* Hauteur mini des boutons (44 px au doigt) */
+      --tap: 38px;
+    }
+    @media (pointer: coarse) { :root { --tap: 44px; } }
+
+    /* ── Mode sombre : suit le reglage de l'appareil ── */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --brand:        #2f5eaa;
+        --brand-hover:  #3a6cc0;
+        --brand-text:   #9cc0f5;
+        --brand-soft:   #1b2a45;
+        --accent:       #7fa8e8;
+        --header-bg:    #0e1a30;
+        --bg:           #0b1220;
+        --surface:      #121a2b;
+        --surface-2:    #172238;
+        --overlay-bg:   rgba(18,26,43,.92);
+        --text:         #e6ebf5;
+        --muted:        #9aa6bb;
+        --border:       #27334b;
+        --line:         #1d273b;
+        --success-text: #4ade80;
+        --sel:          #2a4372;
+        --scroll:       #33415c;
+        --skel-a:       #1d2940;
+        --skel-b:       #26344f;
+        --sum-a:        #16213a;
+        --sum-b:        #1a2a48;
+        --ok-bg:   #12361f; --ok-fg:   #86efac;
+        --bad-bg:  #3d1717; --bad-fg:  #fca5a5;
+        --warn-bg: #3a2412; --warn-fg: #fdba74; --warn-border: #7c3d12;
+        --err-bg:  #3d1717; --err-fg:  #fca5a5; --err-border:  #7f1d1d;
+        --shadow:  0 1px 4px rgba(0,0,0,.4);
+        --hint-bg: rgba(14,26,48,.94);
+      }
     }
 
     /* Surfaces navigateur aux couleurs de l'application */
-    ::selection { background: #cfdcf3; color: var(--text); }
-    input { caret-color: var(--blue-mid); }
-    :focus-visible { outline: 2px solid var(--blue-mid); outline-offset: 2px; border-radius: 6px; }
+    ::selection { background: var(--sel); color: var(--text); }
+    input { caret-color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
     input:focus-visible { outline: none; }
-    .results-section, .empty-state, .ac-dropdown { scrollbar-width: thin; scrollbar-color: #c6d0e1 transparent; }
+    .results-section, .empty-state, .ac-dropdown { scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
 
     body {
-      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: var(--fs-base);
+      line-height: 1.45;
       -webkit-font-smoothing: antialiased;
       background: var(--bg);
       color: var(--text);
       height: 100vh;
+      height: 100dvh;           /* hauteur reelle sur mobile (barre de Safari) */
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
+    button, input { font-family: inherit; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+    .mono { font-family: ui-monospace, 'SF Mono', Consolas, monospace; }
 
     /* ── Header ── */
     header {
-      background: var(--blue);
+      background: var(--header-bg);
       color: #fff;
       padding: .65rem 1.4rem;
       display: flex;
@@ -69,17 +157,17 @@
       background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
       display: flex; align-items: center; justify-content: center;
     }
-    .logo { font-size: 1.35rem; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; }
+    .logo { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
     .logo span { color: #7eb8f7; }
-    .logo-sub { font-size: .72rem; opacity: .72; margin-top: .1rem; }
+    .logo-sub { font-size: var(--fs-xs); opacity: .78; margin-top: .1rem; }
     .badge {
       margin-left: auto;
       background: rgba(255,255,255,.1);
       border: 1px solid rgba(255,255,255,.2);
       border-radius: 999px;
       padding: .25rem .75rem;
-      font-size: .68rem;
-      opacity: .85;
+      font-size: var(--fs-xs);
+      opacity: .9;
       white-space: nowrap;
     }
 
@@ -96,7 +184,7 @@
       min-width: 380px;
       display: flex;
       flex-direction: column;
-      background: var(--panel-bg);
+      background: var(--surface);
       border-right: 1px solid var(--border);
       overflow: hidden;
     }
@@ -119,9 +207,9 @@
 
     /* ── Search ── */
     .panel-title {
-      font-size: .88rem;
+      font-size: var(--fs-base);
       font-weight: 700;
-      color: var(--blue);
+      color: var(--brand-text);
       margin-bottom: .8rem;
       display: flex;
       align-items: center;
@@ -131,97 +219,110 @@
     .tabs { display: flex; gap: .4rem; margin-bottom: .8rem; }
     .tab {
       flex: 1;
-      padding: .45rem .4rem;
-      border: 2px solid var(--border);
-      border-radius: 7px;
+      min-height: var(--tap);
+      padding: .35rem .4rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
       background: transparent;
       cursor: pointer;
-      font-size: .78rem;
+      font-size: var(--fs-sm);
       font-weight: 600;
       color: var(--muted);
-      transition: all .15s;
+      transition: background-color .15s, border-color .15s, color .15s;
     }
-    .tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
-    .tab:hover:not(.active) { border-color: var(--blue); color: var(--blue); }
+    .tab.active { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+    .tab:hover:not(.active) { border-color: var(--accent); color: var(--brand-text); }
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
 
-    label { display: block; font-size: .76rem; font-weight: 600; color: var(--muted); margin-bottom: .3rem; }
+    label { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin-bottom: .3rem; }
 
     .input-wrap { position: relative; }
     input[type="text"] {
       width: 100%;
-      padding: .55rem .8rem;
+      min-height: var(--tap);
+      padding: .45rem .8rem;
       border: 1.5px solid var(--border);
-      border-radius: 7px;
-      font-size: .88rem;
+      border-radius: 8px;
+      font-size: var(--fs-md);   /* 16 px : evite le zoom automatique de l'iPhone */
       outline: none;
       transition: border-color .2s, box-shadow .2s;
       color: var(--text);
+      background: var(--surface);
     }
+    input[type="text"]::placeholder { color: var(--muted); opacity: .8; }
     input[type="text"]:focus {
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(26,58,107,.12);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,108,183,.22);
     }
-    .hint { font-size: .76rem; color: var(--muted); margin-top: .35rem; line-height: 1.45; }
+    .hint { font-size: var(--fs-xs); color: var(--muted); margin-top: .4rem; line-height: 1.45; }
+    .hint code { font-size: inherit; }
 
     /* ── Autocomplete dropdown ── */
     .ac-dropdown {
       position: absolute;
       top: 100%;
       left: 0; right: 0;
-      background: #fff;
+      background: var(--surface);
       border: 1.5px solid var(--border);
       border-top: none;
-      border-radius: 0 0 7px 7px;
-      max-height: 220px;
+      border-radius: 0 0 8px 8px;
+      max-height: 260px;
       overflow-y: auto;
       z-index: 500;
       display: none;
-      box-shadow: 0 6px 16px rgba(0,0,0,.12);
+      box-shadow: 0 8px 20px rgba(0,0,0,.14);
     }
     .ac-dropdown.open { display: block; }
     .ac-item {
-      padding: .5rem .8rem;
+      min-height: var(--tap);
+      display: flex; flex-direction: column; justify-content: center;
+      padding: .45rem .8rem;
       cursor: pointer;
-      font-size: .82rem;
-      border-bottom: 1px solid #f3f4f6;
-      transition: background .1s;
+      font-size: var(--fs-sm);
+      border-bottom: 1px solid var(--line);
+      transition: background-color .1s;
     }
-    .ac-item:hover, .ac-item.selected { background: var(--blue-light); }
+    .ac-item:hover, .ac-item.selected { background: var(--brand-soft); }
     .ac-item:last-child { border-bottom: none; }
     .ac-item .ac-label { font-weight: 600; color: var(--text); }
-    .ac-item .ac-sub { font-size: .72rem; color: var(--muted); margin-top: .1rem; }
+    .ac-item .ac-sub { font-size: var(--fs-xs); color: var(--muted); margin-top: .1rem; }
 
     /* ── Buttons ── */
     .btn {
-      display: block;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
       width: 100%;
-      padding: .6rem;
+      min-height: var(--tap);
+      padding: .5rem .8rem;
       margin-top: .8rem;
       border: none;
       border-radius: 8px;
-      font-size: .88rem;
+      font-size: var(--fs-base);
       font-weight: 700;
+      line-height: 1.2;
       cursor: pointer;
-      transition: background .15s, transform .08s;
+      transition: background-color .15s, transform .08s;
     }
     .btn:active { transform: scale(.98); }
-    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
-    .btn-primary  { background: var(--blue); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: #0f2548; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .btn-primary  { background: var(--brand); color: var(--on-brand); }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-hover); }
+    .btn-ico { flex-shrink: 0; }
 
     /* ── Spinner ── */
     .spinner {
-      display: none; text-align: center; color: var(--blue);
-      font-size: .78rem; margin-top: .6rem; gap: .4rem;
+      display: none; text-align: center; color: var(--brand-text);
+      font-size: var(--fs-sm); margin-top: .6rem; gap: .4rem;
       align-items: center; justify-content: center;
     }
     .spinner.visible { display: flex; }
     .spin-ring {
       width: 16px; height: 16px;
-      border: 2.5px solid var(--blue-light);
-      border-top-color: var(--blue);
+      border: 2.5px solid var(--brand-soft);
+      border-top-color: var(--accent);
       border-radius: 50%;
       animation: spin .6s linear infinite;
     }
@@ -230,8 +331,8 @@
     /* ── Error ── */
     .error-box {
       display: none; margin-top: .6rem; padding: .5rem .7rem;
-      background: #fef2f2; border: 1.5px solid #fca5a5;
-      border-radius: 7px; color: #dc2626; font-size: .78rem;
+      background: var(--err-bg); border: 1.5px solid var(--err-border);
+      border-radius: 8px; color: var(--err-fg); font-size: var(--fs-sm);
     }
 
     /* ── Info card (click hint on map) ── */
@@ -239,9 +340,9 @@
       position: absolute; top: 12px; left: 50%;
       transform: translateX(-50%);
       box-shadow: 0 2px 8px rgba(15,37,72,.25); white-space: nowrap;
-      background: rgba(26,58,107,.9);
+      background: var(--hint-bg);
       color: #fff; padding: .4rem 1rem;
-      border-radius: 20px; font-size: .75rem;
+      border-radius: 20px; font-size: var(--fs-xs);
       z-index: 600; pointer-events: none;
       opacity: 0; transition: opacity .3s;
     }
@@ -252,16 +353,17 @@
       border-bottom: 1px solid var(--border);
     }
     .info-header {
-      display: flex; align-items: center; gap: .5rem;
-      padding: .7rem 1.2rem;
+      display: flex; align-items: center; gap: .55rem;
+      min-height: 48px;
+      padding: .6rem 1.2rem;
       cursor: pointer;
       user-select: none;
-      transition: background .1s;
-      font-size: .86rem; font-weight: 700;
-      color: var(--blue);
+      transition: background-color .12s;
+      font-size: var(--fs-base); font-weight: 700;
+      color: var(--brand-text);
     }
-    .info-header:hover { background: var(--blue-light); }
-    .info-header.open { background: #f6f8fc; }
+    .info-header:hover { background: var(--brand-soft); }
+    .info-header.open { background: var(--surface-2); }
     .info-header svg { flex-shrink: 0; }
     .info-header .arrow {
       margin-left: auto;
@@ -278,32 +380,37 @@
 
     /* ── Vue d'ensemble (bandeau recap) ── */
     .summary-card {
-      margin: .9rem 1.2rem .55rem;
-      padding: .85rem 1rem;
-      background: linear-gradient(135deg, #f7f9fe, #eaf0fb);
+      margin: .9rem 1.2rem .6rem;
+      padding: .9rem 1rem;
+      background: linear-gradient(135deg, var(--sum-a), var(--sum-b));
       border: 1px solid var(--border);
       border-radius: 12px;
-      box-shadow: 0 1px 4px rgba(26,58,107,.07);
+      box-shadow: var(--shadow);
       animation: fadeUp .4s cubic-bezier(.2,.7,.3,1) both;
     }
     .summary-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
-    .summary-commune { font-size: 1.12rem; font-weight: 800; color: var(--blue); line-height: 1.12; letter-spacing: -.3px; }
-    .summary-ref { font-family: 'SF Mono','Consolas',monospace; font-size: .76rem; color: var(--muted); margin-top: .22rem; letter-spacing: .4px; }
+    .summary-commune { font-size: var(--fs-lg); font-weight: 800; color: var(--brand-text); line-height: 1.15; letter-spacing: -.01em; }
+    .summary-ref { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: var(--fs-xs); color: var(--muted); margin-top: .25rem; letter-spacing: .03em; }
     .summary-chips { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
     .summary-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .8rem; }
-    .stat { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: .5rem .35rem; text-align: center; }
-    .stat-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 700; }
-    .stat-val { font-size: .95rem; font-weight: 800; color: var(--text); margin-top: .22rem; line-height: 1.15; min-height: 1.15rem; font-variant-numeric: tabular-nums; }
-    .stat-val .status-badge { font-size: .82rem; }
-    .stat-sub { font-size: .62rem; color: var(--muted); font-weight: 600; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .55rem .35rem; text-align: center; }
+    .stat-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+    .stat-val { font-size: var(--fs-md); font-weight: 800; color: var(--text); margin-top: .2rem; line-height: 1.2; min-height: 1.2rem; font-variant-numeric: tabular-nums; }
+    .stat-val .status-badge { font-size: var(--fs-sm); }
+    .stat-sub { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; }
+    .sum-note {
+      display: none; margin-top: .55rem; padding: .45rem .6rem;
+      background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 8px;
+      font-size: var(--fs-xs); color: var(--warn-fg); line-height: 1.45;
+    }
 
     @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
     /* ── Skeletons (shimmer) ── */
     @keyframes shimmer { 0% { background-position: -250px 0; } 100% { background-position: 250px 0; } }
     .shimmer-text, .skel-row {
-      background: #e5ebf5;
-      background-image: linear-gradient(90deg, #e5ebf5 0, #f2f6fc 60px, #e5ebf5 120px);
+      background: var(--skel-a);
+      background-image: linear-gradient(90deg, var(--skel-a) 0, var(--skel-b) 60px, var(--skel-a) 120px);
       background-size: 300px 100%;
       animation: shimmer 1.1s linear infinite;
       border-radius: 5px;
@@ -313,13 +420,13 @@
     .skel-row.w90 { width: 90%; } .skel-row.w70 { width: 70%; } .skel-row.w50 { width: 50%; }
 
     /* ── Zone actions principales ── */
-    .actions-bar { padding: .2rem 1.2rem .9rem; border-bottom: 1px solid var(--border); }
+    .actions-bar { padding: .1rem 1.2rem .9rem; border-bottom: 1px solid var(--border); }
 
     .info-row {
       display: flex; justify-content: space-between;
-      align-items: baseline; font-size: .84rem;
-      padding: .32rem 0; border-bottom: 1px solid var(--line);
-      gap: .8rem; line-height: 1.35;
+      align-items: baseline; font-size: var(--fs-base);
+      padding: .38rem 0; border-bottom: 1px solid var(--line);
+      gap: .8rem; line-height: 1.4;
     }
     .info-row:last-child { border: none; }
     .info-row .k { color: var(--muted); flex-shrink: 0; }
@@ -327,58 +434,74 @@
     /* Zonage PLU : code + libelle lisible, aligne a gauche */
     .zone-block { padding: .35rem 0 .55rem; border-bottom: 1px solid var(--line); }
     .zone-head { display: flex; align-items: center; gap: .5rem; }
-    .zone-head .status-badge { font-size: .8rem; padding: .18rem .6rem; }
-    .zone-head .zone-kind { font-size: .74rem; color: var(--muted); font-weight: 600; }
-    .zone-desc { font-size: .84rem; line-height: 1.45; color: var(--text); margin-top: .35rem; max-width: 60ch; }
+    .zone-head .status-badge { font-size: var(--fs-sm); padding: .18rem .6rem; }
+    .zone-head .zone-kind { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; }
+    .zone-desc { font-size: var(--fs-base); line-height: 1.5; color: var(--text); margin-top: .35rem; max-width: 60ch; }
 
     .status-badge {
       display: inline-block;
-      padding: .15rem .5rem;
-      border-radius: 10px;
-      font-size: .72rem;
+      padding: .15rem .55rem;
+      border-radius: 999px;
+      font-size: var(--fs-xs);
       font-weight: 700;
+      line-height: 1.4;
     }
-    .badge-green  { background: #dcfce7; color: #166534; }
-    .badge-red    { background: #fee2e2; color: #991b1b; }
-    .badge-orange { background: #fff7ed; color: #9a3412; }
-    .badge-blue   { background: var(--blue-light); color: var(--blue); }
+    .badge-green  { background: var(--ok-bg);     color: var(--ok-fg); }
+    .badge-red    { background: var(--bad-bg);    color: var(--bad-fg); }
+    .badge-orange { background: var(--warn-bg);   color: var(--warn-fg); }
+    .badge-blue   { background: var(--brand-soft); color: var(--brand-text); }
 
     .link-btn {
-      display: inline-flex; align-items: center; gap: .3rem;
-      padding: .42rem .8rem; margin-top: .4rem;
-      background: var(--blue); color: #fff;
-      border-radius: 7px; text-decoration: none;
-      font-size: .78rem; font-weight: 600;
-      transition: background .15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+      min-height: var(--tap);
+      padding: .45rem .85rem;
+      background: var(--brand); color: var(--on-brand);
+      border: none; border-radius: 8px; text-decoration: none;
+      font-size: var(--fs-sm); font-weight: 600; line-height: 1.2;
+      cursor: pointer; text-align: center;
+      transition: background-color .15s;
     }
-    .link-btn:hover { background: #0f2548; }
+    .link-btn:hover { background: var(--brand-hover); }
+
+    /* Contenus des rubriques */
+    .btn-row { display: flex; gap: .5rem; flex-wrap: wrap; padding: .4rem 0; }
+    .btn-row .link-btn { flex: 1 1 auto; }
+    .sec-sep { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+    .sec-intro { font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; margin-bottom: .6rem; }
+    .sec-label { font-size: var(--fs-xs); color: var(--muted); font-weight: 700; margin-bottom: .3rem; }
+    .sec-note { font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; margin-top: .3rem; }
+    .copy-field { margin-bottom: .5rem; cursor: text; }
+    .confirm { display: none; font-size: var(--fs-xs); font-weight: 600; color: var(--success-text); margin-top: .35rem; }
 
     /* Map layer toggle (plan/satellite) */
     .layer-toggle {
       display: flex;
-      background: #fff;
-      border-radius: 6px;
+      background: var(--surface);
+      border-radius: 8px;
       overflow: hidden;
-      box-shadow: 0 1px 5px rgba(0,0,0,.15);
+      box-shadow: 0 1px 5px rgba(0,0,0,.2);
     }
     .layer-btn {
-      padding: .4rem .75rem;
-      font-size: .75rem;
+      min-height: 34px;
+      padding: .35rem .8rem;
+      font-size: var(--fs-sm);
       font-weight: 600;
-      background: #fff;
-      color: var(--blue);
+      background: var(--surface);
+      color: var(--brand-text);
       border: none;
       cursor: pointer;
       font-family: inherit;
-      transition: background .15s, color .15s;
+      transition: background-color .15s, color .15s;
     }
-    .layer-btn + .layer-btn {
-      border-left: 1px solid #e5e7eb;
-    }
-    .layer-btn:hover { background: #f3f4f6; }
-    .layer-btn.active {
-      background: var(--blue);
-      color: #fff;
+    .layer-btn + .layer-btn { border-left: 1px solid var(--border); }
+    .layer-btn:hover { background: var(--surface-2); }
+    .layer-btn.active { background: var(--brand); color: var(--on-brand); }
+
+    /* Leaflet aux couleurs de l'application */
+    .leaflet-container { font-family: inherit; }
+    @media (pointer: coarse) {
+      .layer-btn { min-height: 44px; padding: .4rem .95rem; }
+      .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }
     }
 
     .download-row {
@@ -386,64 +509,79 @@
       margin-top: .5rem;
     }
     .download-btn {
-      padding: .45rem .8rem;
-      background: #15803d; color: #fff;
-      border: none; border-radius: 7px;
-      font-size: .78rem; font-weight: 700;
-      cursor: pointer; transition: background .15s;
+      min-height: var(--tap);
+      padding: .5rem .85rem;
+      background: var(--success); color: #fff;
+      border: none; border-radius: 8px;
+      font-size: var(--fs-sm); font-weight: 700;
+      cursor: pointer; transition: background-color .15s;
     }
-    .download-btn:hover { background: #166534; }
-    .download-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .download-btn:hover:not(:disabled) { background: var(--success-hover); }
+    .download-btn:disabled { opacity: .6; cursor: wait; }
     .btn-main {
-      width: 100%; padding: .65rem .8rem; font-size: .86rem; border-radius: 9px;
-      display: flex; align-items: center; justify-content: center; gap: .45rem;
+      width: 100%; min-height: 46px; padding: .6rem .8rem; font-size: var(--fs-base); border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; gap: .5rem;
       box-shadow: 0 1px 2px rgba(22,163,74,.25);
     }
-    .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; margin-top: .45rem; }
+    .btn-main::before {
+      content: ''; width: 18px; height: 18px; flex-shrink: 0; background: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M5 21h14'/%3E%3C/svg%3E") center / contain no-repeat;
+              mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M5 21h14'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    /* Bouton PDF toujours visible en bas des resultats */
+    .results-footer {
+      position: sticky; bottom: 0; z-index: 5;
+      padding: .7rem 1.2rem calc(.7rem + env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 12px rgba(15,37,72,.06);
+    }
+    .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
     .btn-secondary {
       display: flex; align-items: center; justify-content: center; gap: .35rem;
-      padding: .5rem .5rem; border-radius: 9px; cursor: pointer;
-      background: #fff; color: var(--blue); border: 1.5px solid var(--border);
-      font-size: .76rem; font-weight: 700; font-family: inherit;
-      transition: border-color .15s, background .15s;
+      min-height: var(--tap);
+      padding: .45rem .5rem; border-radius: 9px; cursor: pointer;
+      background: var(--surface); color: var(--brand-text); border: 1.5px solid var(--border);
+      font-size: var(--fs-sm); font-weight: 700; font-family: inherit; line-height: 1.2; text-align: center;
+      transition: border-color .15s, background-color .15s;
     }
-    .btn-secondary:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-light); }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--accent); background: var(--brand-soft); }
     .btn-secondary:disabled { opacity: .55; cursor: wait; }
 
     /* Etat vide (avant recherche) */
     .empty-state { flex: 1; padding: 1.1rem 1.2rem; color: var(--muted); overflow-y: auto; }
-    .empty-title { font-size: .86rem; font-weight: 700; color: var(--text); margin-bottom: .7rem; }
-    .tip { display: flex; gap: .65rem; align-items: flex-start; margin-bottom: .75rem; }
+    .empty-title { font-size: var(--fs-base); font-weight: 700; color: var(--text); margin-bottom: .75rem; }
+    .tip { display: flex; gap: .65rem; align-items: flex-start; margin-bottom: .8rem; }
     .tip-ico {
       width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
-      background: var(--blue-light); color: var(--blue);
+      background: var(--brand-soft); color: var(--brand-text);
       display: flex; align-items: center; justify-content: center;
     }
-    .tip b { display: block; color: var(--text); font-size: .84rem; margin-bottom: .1rem; }
-    .tip span { font-size: .78rem; line-height: 1.45; }
-    .sources { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--border); font-size: .76rem; line-height: 1.5; }
+    .tip b { display: block; color: var(--text); font-size: var(--fs-base); margin-bottom: .1rem; }
+    .tip span { font-size: var(--fs-sm); line-height: 1.5; }
+    .sources { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--border); font-size: var(--fs-xs); line-height: 1.55; }
     kbd {
-      font-family: inherit; font-size: .68rem; font-weight: 700;
+      font-family: inherit; font-size: var(--fs-xs); font-weight: 700;
       padding: .05rem .35rem; border: 1px solid var(--border); border-bottom-width: 2px;
-      border-radius: 4px; background: #fff; color: var(--text);
+      border-radius: 4px; background: var(--surface); color: var(--text);
     }
 
     .section-loading {
-      font-size: .8rem; color: var(--muted);
+      font-size: var(--fs-sm); color: var(--muted);
       display: flex; align-items: center; gap: .4rem;
       padding: .3rem 0;
     }
     .mini-spin {
       width: 12px; height: 12px;
-      border: 2px solid var(--blue-light);
-      border-top-color: var(--blue);
+      border: 2px solid var(--brand-soft);
+      border-top-color: var(--accent);
       border-radius: 50%;
       animation: spin .6s linear infinite;
       display: inline-block;
     }
 
     .empty-msg {
-      font-size: .8rem; color: var(--muted);
+      font-size: var(--fs-sm); color: var(--muted);
       font-style: italic; padding: .3rem 0;
     }
 
@@ -451,6 +589,7 @@
     .map-container {
       flex: 1;
       position: relative;
+      isolation: isolate;
     }
     #map {
       width: 100%; height: 100%;
@@ -458,17 +597,17 @@
     .map-placeholder {
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      height: 100%; color: #5b6577; gap: .8rem;
+      height: 100%; color: var(--muted); gap: .8rem;
     }
-    .map-placeholder p { font-size: .85rem; }
+    .map-placeholder p { font-size: var(--fs-base); }
 
     /* ── GPS overlay on map ── */
     .gps-overlay {
       position: absolute; bottom: 24px; left: 10px;
-      background: rgba(255,255,255,.94);
+      background: var(--overlay-bg);
       border: 1px solid var(--border);
       border-radius: 8px; padding: .35rem .7rem;
-      z-index: 600; font-size: .7rem;
+      z-index: 600; font-size: var(--fs-xs);
       box-shadow: 0 2px 8px rgba(0,0,0,.1);
       display: none;
       line-height: 1.5;
@@ -476,30 +615,76 @@
     .gps-overlay > div { display: inline-block; margin-right: .7rem; }
     .gps-overlay > div:last-child { margin-right: 0; }
     .gps-overlay .gps-label { color: var(--muted); font-weight: 600; }
-    .gps-overlay .gps-value { color: var(--text); font-weight: 700; font-family: 'SF Mono', 'Consolas', monospace; font-variant-numeric: tabular-nums; }
+    .gps-overlay .gps-value { color: var(--text); font-weight: 700; font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-variant-numeric: tabular-nums; }
 
-    /* ── Responsive ── */
+    /* Controles de carte en mode sombre (la carte elle-meme reste claire) */
+    @media (prefers-color-scheme: dark) {
+      .leaflet-container { background: #1b2436; }
+      .leaflet-bar a, .leaflet-bar a:hover, .leaflet-bar a:focus { background-color: var(--surface); color: var(--text); border-bottom-color: var(--border); }
+      .leaflet-bar a.leaflet-disabled { background-color: var(--surface-2); color: var(--muted); }
+      .leaflet-container .leaflet-control-attribution { background: rgba(18,26,43,.85); color: var(--muted); }
+      .leaflet-container .leaflet-control-attribution a { color: var(--brand-text); }
+    }
+
+    /* ── Telephone et petite tablette : la page entiere defile ── */
     @media (max-width: 800px) {
-      .app-layout { flex-direction: column; }
-      .sidebar { width: 100%; min-width: 0; max-height: 50vh; }
-      .map-container { min-height: 300px; }
-      .badge { display: none; }
-      .logo-sub { display: none; }
+      body { display: block; height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+      header { position: sticky; top: 0; padding: .55rem 1rem; }
+      .logo-mark { width: 32px; height: 32px; }
+      .badge, .logo-sub { display: none; }
+      .app-layout { display: flex; flex-direction: column; overflow: visible; }
+      .sidebar { display: contents; }
+      .search-section { order: 1; position: relative; z-index: 20; background: var(--surface); padding: .85rem 1rem; }
+      .map-container { order: 2; flex: none; height: 42vh; height: 42dvh; min-height: 240px; max-height: 460px; z-index: 0; }
+      .empty-state, .results-section { order: 3; flex: none; overflow: visible; background: var(--surface); }
+      .empty-state { padding: 1rem 1rem 1.4rem; }
       .gps-overlay { display: none !important; }
       .map-hint { top: auto; bottom: 26px; white-space: normal; text-align: center; width: max-content; max-width: 80%; }
+      .summary-card { margin: .9rem 1rem .6rem; }
+      .actions-bar, .info-body, .results-footer { padding-left: 1rem; padding-right: 1rem; }
+      .info-header { padding-left: 1rem; padding-right: 1rem; }
+
+      /* Apres une recherche : la recherche se resserre (champ + bouton loupe sur une ligne) */
+      .sidebar.has-results .search-section {
+        display: grid; grid-template-columns: 1fr auto; column-gap: .5rem; align-items: end;
+        padding: .7rem 1rem;
+      }
+      .sidebar.has-results .search-section > :not(.tab-pane):not(.btn) { grid-column: 1 / -1; }
+      .sidebar.has-results .search-section .tab-pane.active { grid-column: 1; }
+      .sidebar.has-results .search-section .tabs { margin-bottom: .55rem; }
+      .sidebar.has-results .search-section label {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap;
+      }
+      .sidebar.has-results #pane-reference > div { margin-top: .45rem !important; }
+      .sidebar.has-results .search-section .btn { grid-column: 2; margin-top: 0; width: var(--tap); padding: 0; }
+      .sidebar.has-results .search-section .btn .btn-label {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap;
+      }
+    }
+
+    /* ── Reglage « Reduire les animations » de l'appareil ── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .spin-ring, .mini-spin { animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
+      .shimmer-text, .skel-row { animation: none !important; }
     }
   </style>
 </head>
 <body>
 
 <header>
-  <div class="logo-mark">
-    <svg width="19" height="19" fill="none" stroke="#fff" stroke-width="2" viewBox="0 0 24 24">
+  <div class="logo-mark" aria-hidden="true">
+    <svg width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" viewBox="0 0 24 24">
       <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>
     </svg>
   </div>
   <div>
-    <div class="logo">C<span>A</span>dastre</div>
+    <div class="logo">Expert <span>PLU</span></div>
     <div class="logo-sub">Analyse foncière et urbanistique d'une parcelle</div>
   </div>
   <div class="badge">Données publiques · IGN · DGFiP · Géorisques</div>
@@ -563,8 +748,11 @@
         </p>
       </div>
 
-      <button class="btn btn-primary" id="btn-search" onclick="doSearch()">
-        Rechercher la parcelle
+      <button class="btn btn-primary" id="btn-search" onclick="doSearch()" aria-label="Rechercher la parcelle">
+        <svg class="btn-ico" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
+        </svg>
+        <span class="btn-label">Rechercher la parcelle</span>
       </button>
 
       <div class="spinner" id="spinner">
@@ -608,8 +796,7 @@
           </div>
           <div class="summary-chips" id="sum-chips"></div>
         </div>
-        <div id="sum-note" style="display:none; margin-top:.55rem; padding:.4rem .6rem; background:#fff7ed;
-             border:1px solid #fed7aa; border-radius:7px; font-size:.72rem; color:#9a3412; line-height:1.4;"></div>
+        <div id="sum-note" class="sum-note"></div>
         <div class="summary-stats">
           <div class="stat">
             <div class="stat-label">Surface</div>
@@ -628,7 +815,6 @@
 
       <!-- Actions principales -->
       <div class="actions-bar">
-        <button class="download-btn btn-main" id="btn-pdf" onclick="downloadPDF()">Télécharger la fiche PDF</button>
         <div class="actions-grid">
           <button class="btn-secondary" id="btn-extrait" onclick="downloadExtrait()"
                   title="Plan cadastral officiel au 1/500 (cadastre.gouv.fr)">Extrait cadastral</button>
@@ -709,6 +895,11 @@
         <div class="info-wrap" id="wrap-sem"><div class="info-body" id="body-sem"></div></div>
       </div>
 
+      <!-- Action principale : toujours visible en bas des resultats -->
+      <div class="results-footer">
+        <button class="download-btn btn-main" id="btn-pdf" onclick="downloadPDF()">Télécharger la fiche PDF</button>
+      </div>
+
     </div>
   </div>
 
@@ -750,6 +941,10 @@ let acTimer       = null;
 let acIndex       = -1;
 let acItems       = [];
 let mapInitialized = false;
+
+// Reglages de l'appareil : animations reduites, affichage telephone
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PHONE_LAYOUT = window.matchMedia('(max-width: 800px)');
 
 /* ═══════════════════════════════════════════════════════════════════════════
    TAB SWITCHING
@@ -876,7 +1071,7 @@ function esc(s) {
 
 function copyToClipboard(text) {
   navigator.clipboard.writeText(text).then(() => {
-    const el = document.getElementById('copy-confirm');
+    const el = document.getElementById('copy-sem') || document.getElementById('copy-confirm');
     if (el) { el.style.display = 'inline'; setTimeout(() => el.style.display = 'none', 2000); }
   });
 }
@@ -1041,8 +1236,20 @@ function setLoading(on) {
 }
 function fmtArea(m2) {
   if (!m2 && m2 !== 0) return 'N/A';
-  const ha = (m2 / 10000).toFixed(4);
-  return `${Number(m2).toLocaleString('fr-FR')} m\u00b2  (${ha} ha)`;
+  const ha = (m2 / 10000).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  return `${Number(m2).toLocaleString('fr-FR')} m\u00b2 (${ha} ha)`;
+}
+// "2026-02-05" -> "5 f\u00e9vrier 2026"
+function fmtDateFr(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+  if (!m) return iso || '';
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+// Statut du document sur le Geoportail de l'urbanisme
+function fmtGpuStatus(s) {
+  const k = String(s || '').toLowerCase().replace(/^document\./, '');
+  return { production: 'Publi\u00e9 sur le G\u00e9oportail' }[k] || s;
 }
 function loadingHTML() {
   return '<div class="skel-row w90"></div><div class="skel-row w70"></div><div class="skel-row w50"></div>';
@@ -1230,6 +1437,17 @@ function onParcelFound(parcel, addr, lon, lat) {
   document.querySelector('.sidebar').classList.add('has-results');
   resultsEl.scrollTop = 0;
 
+  // Telephone : la page defile ; on ferme le clavier et on amene la carte sous l'en-tete
+  if (PHONE_LAYOUT.matches) {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    requestAnimationFrame(() => {
+      const mapBox = document.querySelector('.map-container');
+      const headerH = document.querySelector('header').offsetHeight;
+      const top = mapBox.getBoundingClientRect().top + window.scrollY - headerH;
+      window.scrollTo({ top: Math.max(0, top), behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+    });
+  }
+
   // 0. Vue d'ensemble (immediate)
   setSummary(parcel);
 
@@ -1340,7 +1558,7 @@ async function loadElevation(lon, lat) {
     const resp = await fetch(`/api/elevation?lon=${lon}&lat=${lat}`);
     const data = await resp.json();
     if (data.elevation != null) {
-      document.getElementById('gps-alt').textContent = `${data.elevation.toFixed(1)} m`;
+      document.getElementById('gps-alt').textContent = `${data.elevation.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} m`;
       setSummaryField('sum-alt', `${Math.round(data.elevation)}<span class="stat-sub"> m</span>`);
     } else {
       document.getElementById('gps-alt').textContent = 'N/D';
@@ -1400,7 +1618,7 @@ async function loadUrbanisme(lon, lat) {
           html += infoRow('Destination dominante', z.destdomi);
         }
         if (z.urlfic) {
-          html += `<div style="padding:.3rem 0;">
+          html += `<div class="btn-row">
             <a class="link-btn" href="${esc(z.urlfic)}" target="_blank" rel="noopener">
               Règlement de zone (PDF)
             </a>
@@ -1421,21 +1639,21 @@ async function loadUrbanisme(lon, lat) {
 
     // PLU Document
     if (docData.documents && docData.documents.length > 0) {
-      html += '<div style="margin-top:.5rem; padding-top:.5rem; border-top:1px solid #eee;">';
+      html += '<div class="sec-sep">';
       for (const d of docData.documents) {
-        html += infoRow('Document', d.type || '?');
-        if (d.titre) html += infoRow('Intitulé', d.titre);
-        if (d.statut) html += infoRow('Statut', d.statut);
-        if (d.date) html += infoRow('Mise à jour', d.date);
+        html += infoRow('Document', esc(d.type || '?'));
+        if (d.titre) html += infoRow('Intitulé', esc(d.titre));
+        if (d.statut) html += infoRow('Statut', esc(fmtGpuStatus(d.statut)));
+        if (d.date) html += infoRow('Mise à jour', esc(fmtDateFr(d.date)));
         if (d.urlreg) {
-          html += `<div style="padding:.3rem 0;">
+          html += `<div class="btn-row">
             <a class="link-btn" href="${esc(d.urlreg)}" target="_blank" rel="noopener">
               Règlement PLU (PDF)
             </a>
           </div>`;
         }
         if (d.urlplan) {
-          html += `<div style="padding:.3rem 0;">
+          html += `<div class="btn-row">
             <a class="link-btn" href="${esc(d.urlplan)}" target="_blank" rel="noopener">
               Plan de zonage
             </a>
@@ -1443,9 +1661,10 @@ async function loadUrbanisme(lon, lat) {
         }
       }
       // Liens Geoportail Urbanisme
-      html += `<div style="padding:.3rem 0; display:flex; gap:.4rem; flex-wrap:wrap;">
-        <a class="link-btn" href="https://www.geoportail-urbanisme.gouv.fr/map/#tile=1&lon=${lon}&lat=${lat}&zoom=19" target="_blank" rel="noopener">
-          Carte PLU (cliquer la parcelle)
+      html += `<div class="btn-row">
+        <a class="link-btn" href="https://www.geoportail-urbanisme.gouv.fr/map/#tile=1&lon=${lon}&lat=${lat}&zoom=19" target="_blank" rel="noopener"
+           title="Sur le Géoportail de l'urbanisme, cliquez la parcelle pour afficher ses règles">
+          Voir la carte PLU
         </a>
         <a class="link-btn" href="${esc(gpuParcelUrl(currentParcel))}" target="_blank" rel="noopener">
           Fiche parcelle
@@ -1492,7 +1711,7 @@ async function loadPatrimoine(lon, lat) {
         html += infoRow('Type', p.typepsc);
         html += infoRow('Description', p.libelle);
         if (p.urlfic) {
-          html += `<div style="padding:.3rem 0;">
+          html += `<div class="btn-row">
             <a class="link-btn" href="${esc(p.urlfic)}" target="_blank" rel="noopener">Document</a>
           </div>`;
         }
@@ -1500,8 +1719,8 @@ async function loadPatrimoine(lon, lat) {
     }
 
     if (data.all_prescriptions && data.all_prescriptions.length > 0) {
-      html += '<div style="margin-top:.4rem; padding-top:.4rem; border-top:1px solid #eee;">';
-      html += '<div style="font-size:.72rem; color:var(--muted); font-weight:600; margin-bottom:.2rem;">Autres prescriptions :</div>';
+      html += '<div class="sec-sep">';
+      html += '<div class="sec-label">Autres prescriptions</div>';
       for (const p of data.all_prescriptions) {
         if (!p.typepsc.startsWith('AC') && !p.typepsc.startsWith('05')) {
           html += `<div class="info-row"><span class="k">${esc(p.typepsc)}</span><span class="v">${esc(p.libelle)}</span></div>`;
@@ -1513,12 +1732,12 @@ async function loadPatrimoine(lon, lat) {
     // Liens cartographiques patrimoine — bbox de la parcelle pour zoom direct
     const parcelBbox = getParcelBbox(currentParcel, 0.001);
     const atlasBbox = `${parcelBbox[0]}%3B${parcelBbox[1]}%3B${parcelBbox[2]}%3B${parcelBbox[3]}`;
-    html += `<div style="padding:.5rem 0; display:flex; gap:.4rem; flex-wrap:wrap;">
+    html += `<div class="btn-row">
       <a class="link-btn" href="http://atlas.patrimoines.culture.fr/atlas/trunk/index.php?ap_theme=DOMREG&ap_bbox=${atlasBbox}" target="_blank" rel="noopener">
         Carte ABF — Atlas des Patrimoines
       </a>
     </div>
-    <div style="font-size:.68rem; color:var(--muted); margin-top:.2rem; line-height:1.4;">
+    <div class="sec-note">
       Sur l'Atlas des Patrimoines : visualisez les périmètres ABF et monuments historiques de la commune.
     </div>`;
 
@@ -1539,28 +1758,24 @@ function loadRisques(lon, lat, code_insee) {
   const address = addrLabel || parcelRef;
 
   body.innerHTML = `
-    <p style="font-size:.78rem; color:var(--muted); line-height:1.45; margin-bottom:.6rem;">
+    <p class="sec-intro">
       Risques naturels et technologiques recensés autour de cette parcelle
       (inondation, séisme, argiles, radon, sites industriels...).
     </p>
     <div>
-      <div style="font-size:.72rem; color:var(--muted); font-weight:600; margin-bottom:.35rem;">
+      <div class="sec-label">
         État des risques officiel (ERRIAL) — pour une vente ou une location
       </div>
-      <p style="font-size:.72rem; color:var(--muted); line-height:1.4; margin-bottom:.4rem;">
+      <p class="sec-note" style="margin: 0 0 .45rem;">
         ERRIAL n'accepte pas de lien direct : copiez l'adresse puis collez-la dans sa recherche.
       </p>
-      <input id="georisques-addr" type="text" readonly value="${esc(address)}"
-             onclick="this.select()" title="Cliquez pour sélectionner, puis copiez"
-             style="width:100%; padding:.45rem .6rem; border:1px solid var(--border); border-radius:6px;
-                    font-size:.8rem; margin-bottom:.5rem; background:#fff; color:var(--text); cursor:text;">
-      <div class="download-row" style="gap:.4rem;">
-        <button class="link-btn" style="border:none; cursor:pointer; flex:1; justify-content:center;"
-                onclick="copyGeorisquesAddr()">Copier l'adresse</button>
-        <a class="link-btn" href="https://errial.georisques.gouv.fr/#/" target="_blank" rel="noopener"
-           style="flex:1; justify-content:center;">Ouvrir ERRIAL</a>
+      <input id="georisques-addr" class="copy-field" type="text" readonly value="${esc(address)}"
+             onclick="this.select()" title="Cliquez pour sélectionner, puis copiez">
+      <div class="btn-row">
+        <button class="link-btn" onclick="copyGeorisquesAddr()">Copier l'adresse</button>
+        <a class="link-btn" href="https://errial.georisques.gouv.fr/#/" target="_blank" rel="noopener">Ouvrir ERRIAL</a>
       </div>
-      <span id="georisques-confirm" style="font-size:.72rem; color:var(--green); display:none; margin-top:.3rem;">
+      <span id="georisques-confirm" class="confirm" role="status">
         Adresse copiée !
       </span>
     </div>`;
@@ -1591,12 +1806,12 @@ function loadDvf(lon, lat, code_insee) {
   const body = document.getElementById('body-dvf');
   const url = `https://explore.data.gouv.fr/immobilier?onglet=carte&lat=${lat}&lng=${lon}&zoom=18`;
   body.innerHTML = `
-    <p style="font-size:.78rem; color:var(--muted); line-height:1.45; margin-bottom:.6rem;">
+    <p class="sec-intro">
       Consultez les ventes immobilières réelles (prix, surfaces, dates) autour de cette parcelle
       sur le site officiel DVF — Demandes de valeurs foncières (DGFiP).
     </p>
-    <div class="download-row">
-      <a class="link-btn" href="${esc(url)}" target="_blank" rel="noopener" style="flex:1; text-align:center;">
+    <div class="btn-row">
+      <a class="link-btn" href="${esc(url)}" target="_blank" rel="noopener">
         Voir les ventes DVF sur la parcelle
       </a>
     </div>`;
@@ -1637,7 +1852,7 @@ function loadSEM(code_insee) {
   </div>`;
   html += `<div class="info-row">
     <span class="k">Référence à utiliser</span>
-    <span class="v" style="font-family:monospace;font-size:.85rem;">${esc(pp.section || '')} ${esc(pp.numero || '')}</span>
+    <span class="v mono">${esc(pp.section || '')} ${esc(pp.numero || '')}</span>
   </div>`;
 
   // Bouton copier l'adresse (sans code postal ni commune)
@@ -1653,16 +1868,16 @@ function loadSEM(code_insee) {
     }
   }
   if (semAddr) {
-    html += `<div style="margin-top:.4rem;">
-      <button class="link-btn" style="border:none;cursor:pointer;background:var(--blue);" onclick="copyToClipboard('${semAddr.replace(/'/g, "\\'")}')">
+    html += `<div class="btn-row" style="align-items:center;">
+      <button class="link-btn" style="flex:none;" onclick="copyToClipboard('${semAddr.replace(/'/g, "\\'")}')">
         Copier l'adresse
       </button>
-      <span id="copy-sem" style="font-size:.7rem;color:var(--green);margin-left:.4rem;display:none;">Copié !</span>
+      <span id="copy-sem" class="confirm" role="status" style="margin:0;">Copié !</span>
     </div>`;
   }
 
   // Liens
-  html += '<div class="download-row" style="margin-top:.6rem;">';
+  html += '<div class="btn-row">';
   html += `<a class="link-btn" href="https://extranet.saint-etienne.fr/extrasig/intra_wm/referentiel/plu/Plu.php" target="_blank" rel="noopener">
     PLU SEM — Carte interactive
   </a>`;
@@ -1672,7 +1887,7 @@ function loadSEM(code_insee) {
     </a>`;
   }
   html += '</div>';
-  html += `<div style="font-size:.68rem; color:var(--muted); margin-top:.3rem; line-height:1.4;">
+  html += `<div class="sec-note">
     Sur le portail SIG : sélectionnez la commune <b>${esc(commune)}</b>, puis recherchez la parcelle <b>${esc(ref)}</b>.
   </div>`;
 
@@ -1694,7 +1909,12 @@ function initMap() {
   document.getElementById('map-placeholder').style.display = 'none';
   document.getElementById('map').style.display = 'block';
 
-  leafMap = L.map('map', { zoomControl: true }).setView([46.6, 2.5], 6);
+  leafMap = L.map('map', {
+    zoomControl: true,
+    zoomAnimation: !REDUCED_MOTION,
+    fadeAnimation: !REDUCED_MOTION,
+    markerZoomAnimation: !REDUCED_MOTION,
+  }).setView([46.6, 2.5], 6);
 
   // Plan IGN v2
   planLayer = L.tileLayer(
