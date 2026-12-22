@@ -301,6 +301,166 @@ def get_zonage(lon: float, lat: float) -> list:
     return data.get("features", [])
 
 
+GPU_FILES = "https://data.geopf.fr/annexes/gpu/documents"
+
+
+def reglement_link(p: dict) -> dict | None:
+    """Lien direct vers le PDF du reglement de la zone, a la bonne page si le GPU la connait."""
+    from urllib.parse import quote
+    nomfic = (p.get("nomfic") or "").strip()
+    doc_id = (p.get("gpu_doc_id") or "").strip()
+    partition = (p.get("partition") or "").strip()
+    if nomfic and doc_id and partition:
+        fichier, _, frag = nomfic.partition("#")
+        url = f"{GPU_FILES}/{quote(partition)}/{quote(doc_id)}/{quote(fichier)}"
+        m = re.search(r"page=(\d+)", frag)
+        page = int(m.group(1)) if m else None
+        if page:
+            url += f"#page={page}"
+        return {"url": url, "page": page, "fichier": fichier}
+    urlfic = (p.get("urlfic") or "").strip()
+    if urlfic.lower().startswith("http"):
+        return {"url": urlfic, "page": None, "fichier": ""}
+    return None
+
+
+# ── Pente du terrain (IGN RGE ALTI) ──────────────────────────────────────────
+
+_DIRECTIONS = ["le nord", "le nord-est", "l'est", "le sud-est",
+               "le sud", "le sud-ouest", "l'ouest", "le nord-ouest"]
+
+
+def _point_in_ring(x: float, y: float, ring: list) -> bool:
+    inside = False
+    j = len(ring) - 1
+    for i in range(len(ring)):
+        xi, yi = ring[i][0], ring[i][1]
+        xj, yj = ring[j][0], ring[j][1]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def get_pente(geom: dict, target: int = 110) -> dict | None:
+    """Altitudes min/max, denivele et pente moyenne de la parcelle.
+
+    Echantillonne une grille de points dans la parcelle, interroge l'altimetrie IGN
+    (RGE ALTI 1 m) puis ajuste un plan par moindres carres : la pente du plan donne
+    la pente moyenne et sa direction le sens de la descente.
+    """
+    if not geom:
+        return None
+    gtype = geom.get("type")
+    coords = geom.get("coordinates") or []
+    if gtype == "Polygon":
+        polys = [coords]
+    elif gtype == "MultiPolygon":
+        polys = coords
+    else:
+        return None
+    rings = [p[0] for p in polys if p and len(p[0]) >= 3]
+    if not rings:
+        return None
+
+    xs = [pt[0] for r in rings for pt in r]
+    ys = [pt[1] for r in rings for pt in r]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    lat0 = (y0 + y1) / 2
+    kx = 111320 * math.cos(math.radians(lat0))   # metres par degre de longitude
+    ky = 110574                                  # metres par degre de latitude
+    w_m, h_m = (x1 - x0) * kx, (y1 - y0) * ky
+    if w_m <= 0 or h_m <= 0:
+        return None
+
+    # Grille reguliere a l'interieur de la parcelle (~target points)
+    area_bbox = w_m * h_m
+    step = max(math.sqrt(area_bbox / (target * 1.6)), 1.0)
+    pts = []
+    ny, nx = int(h_m / step) + 1, int(w_m / step) + 1
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            x = x0 + (i + 0.5) * step / kx
+            y = y0 + (j + 0.5) * step / ky
+            if x <= x1 and y <= y1 and any(_point_in_ring(x, y, r) for r in rings):
+                pts.append((x, y))
+    # Sommets de la parcelle (les extremes sont souvent en limite)
+    for r in rings:
+        pts.extend((pt[0], pt[1]) for pt in r[:-1])
+    if len(pts) > 180:
+        pts = pts[:: math.ceil(len(pts) / 180)]
+
+    try:
+        r = requests.get(
+            f"{IGN_ALTI}/elevation.json",
+            params={
+                "lon": "|".join(f"{p[0]:.7f}" for p in pts),
+                "lat": "|".join(f"{p[1]:.7f}" for p in pts),
+                "resource": "ign_rge_alti_wld",
+                "zonly": "true",
+            },
+            timeout=TIMEOUT,
+        )
+        r.raise_for_status()
+        zs = r.json().get("elevations", [])
+    except Exception as e:
+        logger.warning("pente: altimetrie indisponible (%s)", e)
+        return None
+
+    sample = [(p[0], p[1], z) for p, z in zip(pts, zs)
+              if isinstance(z, (int, float)) and -500 < z < 5000]
+    if len(sample) < 3:
+        return None
+
+    zmin = min(s[2] for s in sample)
+    zmax = max(s[2] for s in sample)
+
+    # Plan z = a*x + b*y + c (x, y en metres) par moindres carres
+    X = [(s[0] - x0) * kx for s in sample]
+    Y = [(s[1] - y0) * ky for s in sample]
+    Z = [s[2] for s in sample]
+    n = len(sample)
+    mx, my, mz = sum(X) / n, sum(Y) / n, sum(Z) / n
+    sxx = sum((x - mx) ** 2 for x in X)
+    syy = sum((y - my) ** 2 for y in Y)
+    sxy = sum((x - mx) * (y - my) for x, y in zip(X, Y))
+    sxz = sum((x - mx) * (z - mz) for x, z in zip(X, Z))
+    syz = sum((y - my) * (z - mz) for y, z in zip(Y, Z))
+    det = sxx * syy - sxy ** 2
+    if det <= 0:
+        return None
+    a = (sxz * syy - syz * sxy) / det
+    b = (syz * sxx - sxz * sxy) / det
+    pente = math.hypot(a, b) * 100
+
+    # Direction de la descente (gradient oppose), azimut depuis le nord
+    direction = None
+    if pente >= 1:
+        az = (math.degrees(math.atan2(-a, -b)) + 360) % 360
+        direction = _DIRECTIONS[int((az + 22.5) // 45) % 8]
+
+    if pente < 2:
+        qualif = "Terrain plat"
+    elif pente < 5:
+        qualif = "Pente faible"
+    elif pente < 10:
+        qualif = "Pente modérée"
+    elif pente < 15:
+        qualif = "Pente marquée"
+    else:
+        qualif = "Forte pente"
+
+    return {
+        "zmin": round(zmin, 1),
+        "zmax": round(zmax, 1),
+        "denivele": round(zmax - zmin, 1),
+        "pente": round(pente, 1),
+        "direction": direction,
+        "qualificatif": qualif,
+        "points": n,
+    }
+
+
 def get_plu_document(lon: float, lat: float) -> list:
     """Document d'urbanisme (PLU/PLUi/POS/CC) via GPU."""
     data = _gpu_query("document", lon, lat)
@@ -759,7 +919,8 @@ def make_pdf(parcel: dict, address_props: dict | None = None,  # noqa: C901
              patrimoine_info: list | None = None,
              all_prescriptions: list | None = None,
              elevation: float | None = None,
-             errial_url: str | None = None) -> io.BytesIO:
+             errial_url: str | None = None,
+             pente: dict | None = None) -> io.BytesIO:
     _load_pdf_libs()
     _init_colors()
     props = parcel.get("properties", {})
@@ -873,9 +1034,22 @@ def make_pdf(parcel: dict, address_props: dict | None = None,  # noqa: C901
     gps_rows = [
         ("Latitude", f"{clat:.6f}"),
         ("Longitude", f"{clon:.6f}"),
-        ("Altitude", alt_str),
+        ("Altitude (centre)", alt_str),
     ]
-    story += [_kv_table(gps_rows, avail_w), Spacer(1, 0.3 * cm)]
+    if pente:
+        gps_rows.append(("Altitude mini / maxi",
+                         f"{pente['zmin']:.1f} m / {pente['zmax']:.1f} m "
+                         f"(denivele {pente['denivele']:.1f} m)".replace(".", ",")))
+        pente_txt = f"{pente['pente']:.1f} %".replace(".", ",") + f" — {pente['qualificatif']}"
+        if pente.get("direction"):
+            pente_txt += f", descend vers {pente['direction']}"
+        gps_rows.append(("Pente moyenne", pente_txt))
+    story += [_kv_table(gps_rows, avail_w)]
+    if pente:
+        story.append(Paragraph(
+            "Pente calculee sur l'altimetrie IGN RGE ALTI (maillage 1 m) — "
+            "valeur indicative, a confirmer par un releve topographique.", legend))
+    story.append(Spacer(1, 0.3 * cm))
 
     # ── Carte cadastrale 2D
     if map_buf:
@@ -941,7 +1115,15 @@ def make_pdf(parcel: dict, address_props: dict | None = None,  # noqa: C901
             zone_rows.append(("Zone", zone_label))
             if dest:
                 zone_rows.append(("Destination dominante", dest))
-            if nomfic:
+            reg = reglement_link(zp)
+            if reg:
+                lib = f"Reglement du PLU, zone {code}"
+                if reg.get("page"):
+                    lib += f" (page {reg['page']} indiquee par la commune)"
+                href = reg["url"].replace("&", "&amp;")
+                zone_rows.append(("Reglement",
+                                  f'<link href="{href}" color="#1d4ed8"><u>{lib}</u></link>'))
+            elif nomfic:
                 zone_rows.append(("Reglement", nomfic))
         story.append(_kv_table(zone_rows, avail_w))
     else:
@@ -1455,6 +1637,20 @@ def api_elevation():
     return jsonify({"elevation": None})
 
 
+# ── Pente du terrain ──────────────────────────────────────────────────────────
+
+@app.route("/api/pente", methods=["POST"])
+def api_pente():
+    body = request.get_json(force=True, silent=True) or {}
+    geom = body.get("geometry")
+    if not geom:
+        return jsonify({"error": "geometrie requise"}), 400
+    res = get_pente(geom)
+    if not res:
+        return jsonify({"pente": None})
+    return jsonify(res)
+
+
 # ── Zonage PLU ────────────────────────────────────────────────────────────────
 
 @app.route("/api/zonage")
@@ -1477,6 +1673,7 @@ def api_zonage():
                 "urlfic": p.get("urlfic", ""),
                 "datvalid": p.get("datvalid", ""),
                 "partition": p.get("partition", ""),
+                "reglement": reglement_link(p),
             })
         return jsonify({"zones": result})
     except Exception as e:
@@ -1659,8 +1856,9 @@ def api_pdf():
                 return default
 
         # Tous les appels externes en parallele (gain majeur sur Render free tier)
-        with ThreadPoolExecutor(max_workers=4) as ex:
+        with ThreadPoolExecutor(max_workers=5) as ex:
             f_elev = ex.submit(_safe, get_elevation, clon, clat)
+            f_pente = ex.submit(_safe, get_pente, geom)
             f_zon = ex.submit(_safe, get_zonage, clon, clat, default=[])
             f_doc = ex.submit(_safe, get_plu_document, clon, clat, default=[])
             f_presc = ex.submit(_safe, get_prescriptions, clon, clat, default=[])
@@ -1669,6 +1867,7 @@ def api_pdf():
             zonage_list = f_zon.result() or []
             plu_docs_list = f_doc.result() or []
             all_prescs_list = f_presc.result() or []
+            pente_info = f_pente.result()
 
         elevation = elev_data.get("z") if elev_data else None
         patrimoine_list = [
@@ -1689,6 +1888,7 @@ def api_pdf():
             all_prescriptions=all_prescs_list,
             elevation=elevation,
             errial_url=errial_url,
+            pente=pente_info,
         )
         p     = parcel.get("properties", {})
         fname = f"fiche_{p.get('code_insee','')}_{p.get('section','')}_{p.get('numero','')}.pdf"

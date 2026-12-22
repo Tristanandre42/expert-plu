@@ -398,6 +398,8 @@
     .stat-val { font-size: var(--fs-md); font-weight: 800; color: var(--text); margin-top: .2rem; line-height: 1.2; min-height: 1.2rem; font-variant-numeric: tabular-nums; }
     .stat-val .status-badge { font-size: var(--fs-sm); }
     .stat-sub { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; }
+    .stat-note { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; margin-top: .15rem; font-variant-numeric: tabular-nums; }
+    .pente-note { font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; padding: .35rem 0 .2rem; }
     .sum-note {
       display: none; margin-top: .55rem; padding: .45rem .6rem;
       background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 8px;
@@ -807,8 +809,9 @@
             <div class="stat-val" id="sum-zone"><span class="shimmer-text"></span></div>
           </div>
           <div class="stat">
-            <div class="stat-label">Altitude</div>
-            <div class="stat-val" id="sum-alt"><span class="shimmer-text"></span></div>
+            <div class="stat-label">Pente</div>
+            <div class="stat-val" id="sum-pente"><span class="shimmer-text"></span></div>
+            <div class="stat-note" id="sum-alt"></div>
           </div>
         </div>
       </div>
@@ -1284,7 +1287,8 @@ function setSummary(parcel) {
     ? `${Number(p.contenance).toLocaleString('fr-FR')}<span class="stat-sub"> m²</span>`
     : 'N/A';
   document.getElementById('sum-zone').innerHTML = '<span class="shimmer-text"></span>';
-  document.getElementById('sum-alt').innerHTML = '<span class="shimmer-text"></span>';
+  document.getElementById('sum-alt').innerHTML = '';
+  document.getElementById('sum-pente').innerHTML = '<span class="shimmer-text"></span>';
   document.getElementById('sum-chips').innerHTML = '';
   document.getElementById('sum-note').style.display = 'none';
 }
@@ -1469,6 +1473,9 @@ function onParcelFound(parcel, addr, lon, lat) {
   // Load GPS + altitude
   loadElevation(lon, lat);
 
+  // Pente du terrain (altitudes mini/maxi sur toute la parcelle)
+  loadPente(parcel);
+
   // Load urbanisme
   loadUrbanisme(lon, lat);
 
@@ -1559,14 +1566,14 @@ async function loadElevation(lon, lat) {
     const data = await resp.json();
     if (data.elevation != null) {
       document.getElementById('gps-alt').textContent = `${data.elevation.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} m`;
-      setSummaryField('sum-alt', `${Math.round(data.elevation)}<span class="stat-sub"> m</span>`);
+      setSummaryField('sum-alt', `alt. ${Math.round(data.elevation)} m`);
     } else {
       document.getElementById('gps-alt').textContent = 'N/D';
-      setSummaryField('sum-alt', '<span class="stat-sub">N/D</span>');
+      setSummaryField('sum-alt', '');
     }
   } catch {
     document.getElementById('gps-alt').textContent = 'Erreur';
-    setSummaryField('sum-alt', '<span class="stat-sub">N/D</span>');
+    setSummaryField('sum-alt', '');
   }
 
   // Also add GPS to cadastre section
@@ -1580,12 +1587,67 @@ async function loadElevation(lon, lat) {
   altRow.id = 'alt-row';
   altRow.innerHTML = `<span class="k">Altitude</span><span class="v" id="alt-val">...</span>`;
   body.appendChild(altRow);
+  const penteBox = document.createElement('div');
+  penteBox.id = 'pente-rows';
+  body.appendChild(penteBox);
+  renderPenteRows();
 
   // Update when ready
   setTimeout(() => {
     const el = document.getElementById('alt-val');
     if (el) el.textContent = altEl.textContent;
   }, 2000);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PENTE DU TERRAIN
+   ═══════════════════════════════════════════════════════════════════════════ */
+let penteData = null;   // resultat pour la parcelle courante (null = en cours, false = indisponible)
+
+const fmtNum = (v, d = 1) => Number(v).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+async function loadPente(parcel) {
+  penteData = null;
+  renderPenteRows();
+  let res = false;
+  try {
+    const resp = await fetch('/api/pente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ geometry: parcel.geometry }),
+    });
+    const data = await resp.json();
+    if (data && data.pente != null) res = data;
+  } catch { /* indisponible */ }
+  if (currentParcel !== parcel) return;   // une autre parcelle a ete choisie entre-temps
+  penteData = res;
+  if (res) {
+    setSummaryField('sum-pente', `${fmtNum(res.pente)}<span class="stat-sub"> %</span>`);
+  } else {
+    setSummaryField('sum-pente', '<span class="stat-sub">N/D</span>');
+  }
+  renderPenteRows();
+}
+
+function renderPenteRows() {
+  const box = document.getElementById('pente-rows');
+  if (!box) return;
+  if (penteData === null) {
+    box.innerHTML = infoRow('Pente', '…');
+    return;
+  }
+  if (!penteData) {
+    box.innerHTML = infoRow('Pente', 'Non disponible');
+    return;
+  }
+  const d = penteData;
+  let pente = `${fmtNum(d.pente)} % · ${esc(d.qualificatif)}`;
+  if (d.direction) pente += `<br><span class="stat-sub">descend vers ${esc(d.direction)}</span>`;
+  box.innerHTML =
+    infoRow('Altitude mini / maxi', `${fmtNum(d.zmin)} m / ${fmtNum(d.zmax)} m`) +
+    infoRow('Dénivelé', `${fmtNum(d.denivele)} m`) +
+    infoRow('Pente moyenne', pente) +
+    `<div class="pente-note">Calcul sur l'altimétrie IGN (maillage 1 m), ${d.points} points dans la parcelle. Valeur indicative, à confirmer par un relevé topographique.</div>`;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1617,12 +1679,18 @@ async function loadUrbanisme(lon, lat) {
         if (z.destdomi) {
           html += infoRow('Destination dominante', z.destdomi);
         }
-        if (z.urlfic) {
+        if (z.reglement && z.reglement.url) {
+          const code = z.libelle || z.typezone || '';
+          const pg = z.reglement.page;
           html += `<div class="btn-row">
-            <a class="link-btn" href="${esc(z.urlfic)}" target="_blank" rel="noopener">
-              Règlement de zone (PDF)
+            <a class="link-btn" href="${esc(z.reglement.url)}" target="_blank" rel="noopener"
+               title="Ouvre le règlement écrit du PLU (PDF)">
+              Règlement de la zone ${esc(code)}
             </a>
           </div>`;
+          if (pg) {
+            html += `<div class="pente-note">S'ouvre à la page ${pg}, indiquée par la commune pour cette zone. Si ce n'est pas la bonne, utilisez le sommaire du règlement.</div>`;
+          }
         }
       }
     } else {
